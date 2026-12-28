@@ -11,7 +11,6 @@
         * {
             margin: 0;
             padding: 0;
-            box-sizing: border-box;
         }
 
         html, body {
@@ -25,71 +24,55 @@
 </head>
 <body>
 
-<audio id="sound" preload="auto" playsinline></audio>
+<audio id="player" playsinline></audio>
 
 <script>
-const API = "https://myinstants-api.page.gd/detail?id=";
+const player = document.getElementById("player");
 
-const audio = document.getElementById("sound");
-
-let loaded = false;
+let audioURL = null;
 
 async function initialize() {
     try {
-        const segments = location.pathname.split("/").filter(Boolean);
+        const path = location.pathname.split("/").filter(Boolean);
+        const id = path[path.length - 1];
 
-        const id = segments[segments.length - 1];
+        if (!id || id === "index.html") return;
 
-        if (!id || id === "index.html") {
-            throw new Error("No sound ID found in URL");
-        }
+        const response = await fetch(
+            "https://myinstants-api.page.gd/detail?id=" +
+            encodeURIComponent(id)
+        );
 
-        const response = await fetch(API + encodeURIComponent(id));
-
-        if (!response.ok) {
-            throw new Error("API returned HTTP " + response.status);
-        }
+        if (!response.ok) throw new Error("API error");
 
         const result = await response.json();
 
-        console.log("MyInstants API response:", result);
-
-        // Support both possible response structures
-        const soundURL =
-            result.data?.mp3 ||
-            result.mp3 ||
-            result.data?.url ||
-            result.url;
-
-        if (!soundURL) {
-            throw new Error("No MP3 URL found in API response");
+        if (result.status !== "200" || !result.data?.mp3) {
+            throw new Error("Sound not found");
         }
 
-        audio.src = soundURL;
-        audio.load();
+        audioURL = result.data.mp3;
+        player.src = audioURL;
+        player.load();
 
-        loaded = true;
-
-        console.log("Sound loaded:", soundURL);
+        console.log("Ready:", audioURL);
 
     } catch (error) {
-        console.error("Player error:", error);
+        console.error(error);
     }
 }
 
-function playSound() {
-    if (!loaded) return;
+document.addEventListener("pointerdown", async () => {
+    if (!audioURL) return;
 
-    audio.pause();
-    audio.currentTime = 0;
-
-    audio.play().catch(error => {
-        console.error("Playback error:", error);
-    });
-}
-
-// Entire screen is clickable
-document.addEventListener("pointerdown", playSound);
+    try {
+        player.pause();
+        player.currentTime = 0;
+        await player.play();
+    } catch (error) {
+        console.error("Playback failed:", error);
+    }
+});
 
 initialize();
 </script>
