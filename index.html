@@ -1,74 +1,23 @@
-
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000000">
-    <title></title>
-
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-        }
-
-        html, body {
-            width: 100%;
-            height: 100%;
-            background: #000;
-            overflow: hidden;
-            touch-action: manipulation;
-        }
-    </style>
-</head>
-<body>
-
+<html>
+<body style="background:black;color:white;font-family:Arial">
 <script>
-let soundURL = null;
-
-async function initialize() {
+(async () => {
     try {
-        const parts = location.pathname.split("/").filter(Boolean);
-        const id = parts[parts.length - 1];
-
-        if (!id || id === "index.html") {
-            throw new Error("Missing sound ID");
-        }
-
         const response = await fetch(
-            "/api/detail?id=" + encodeURIComponent(id)
+            "https://myinstants-api.page.gd/detail?id=vine-boom-sound-70972"
         );
 
         const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(data.error || "Failed to load sound");
-        }
-
-        soundURL = data.mp3;
-
-        console.log("Sound ready:", soundURL);
-
+        document.body.innerHTML = `
+            <h2>${data.data.title}</h2>
+            <p>${data.data.mp3}</p>
+        `;
     } catch (error) {
-        console.error("Player error:", error);
+        document.body.textContent = error.toString();
     }
-}
-
-document.addEventListener("pointerdown", async () => {
-    if (!soundURL) return;
-
-    const audio = new Audio(soundURL);
-
-    try {
-        await audio.play();
-    } catch (error) {
-        console.error("Playback error:", error);
-    }
-});
-
-initialize();
+})();
 </script>
-
 </body>
 </html>
