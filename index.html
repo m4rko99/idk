@@ -1,81 +1,79 @@
 
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
     <title></title>
-
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-        }
-
+        * { margin: 0; padding: 0; }
         html, body {
             width: 100%;
             height: 100%;
-            background: #000;
+            background: black;
             overflow: hidden;
-            touch-action: manipulation;
         }
     </style>
 </head>
 <body>
-
-<audio id="player" playsinline></audio>
-
 <script>
-const player = document.getElementById("player");
-
-let audioURL = null;
+let sound = null;
+let ready = false;
+let loading = false;
 
 async function initialize() {
-    try {
-        const path = location.pathname.split("/").filter(Boolean);
-        const id = path[path.length - 1];
+    if (loading) return;
+    loading = true;
 
-        if (!id || id === "index.html") return;
+    try {
+        const parts = location.pathname.split("/").filter(Boolean);
+        const id = parts[parts.length - 1];
+
+        if (!id || id === "index.html") {
+            throw new Error("Missing sound ID");
+        }
 
         const response = await fetch(
             "https://myinstants-api.page.gd/detail?id=" +
             encodeURIComponent(id)
         );
 
-        if (!response.ok) throw new Error("API error");
-
         const result = await response.json();
 
         if (result.status !== "200" || !result.data?.mp3) {
-            throw new Error("Sound not found");
+            throw new Error("Invalid API response");
         }
 
-        audioURL = result.data.mp3;
-        player.src = audioURL;
-        player.load();
+        sound = new Audio(result.data.mp3);
+        sound.preload = "auto";
 
-        console.log("Ready:", audioURL);
+        sound.addEventListener("canplaythrough", () => {
+            ready = true;
+        }, { once: true });
+
+        sound.addEventListener("error", () => {
+            console.error("Audio loading failed", sound.error);
+        });
+
+        sound.load();
 
     } catch (error) {
         console.error(error);
     }
 }
 
-document.addEventListener("pointerdown", async () => {
-    if (!audioURL) return;
+document.addEventListener("pointerdown", () => {
+    if (!sound) return;
 
-    try {
-        player.pause();
-        player.currentTime = 0;
-        await player.play();
-    } catch (error) {
-        console.error("Playback failed:", error);
-    }
+    sound.currentTime = 0;
+
+    sound.play().catch(error => {
+        console.error("Playback error:", error);
+    });
 });
 
 initialize();
 </script>
-
 </body>
 </html>
