@@ -1,11 +1,12 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#000000">
     <title></title>
+
     <style>
         * {
             margin: 0;
@@ -18,9 +19,94 @@
             height: 100%;
             background: #000;
             overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        body {
+            cursor: pointer;
         }
     </style>
 </head>
 <body>
+
+<audio id="sound" preload="auto"></audio>
+
+<script>
+const API = "https://myinstants-api.page.gd/detail?id=";
+
+const audio = document.getElementById("sound");
+
+let ready = false;
+let pressed = false;
+
+async function loadSound() {
+    try {
+        // Extract the MyInstants sound ID from the URL
+        const parts = location.pathname.split("/").filter(Boolean);
+        const id = parts[parts.length - 1];
+
+        if (!id || id === "index.html") {
+            console.error("No sound ID provided.");
+            return;
+        }
+
+        // Get sound information from MyInstants API
+        const response = await fetch(
+            API + encodeURIComponent(id)
+        );
+
+        if (!response.ok) {
+            throw new Error("API request failed: " + response.status);
+        }
+
+        const data = await response.json();
+
+        // Get MP3 URL
+        const mp3 = data.mp3 || data.data?.mp3;
+
+        if (!mp3) {
+            throw new Error("No MP3 URL returned by API.");
+        }
+
+        audio.src = mp3;
+        audio.load();
+
+        await new Promise((resolve, reject) => {
+            audio.addEventListener("canplay", resolve, { once: true });
+            audio.addEventListener("error", reject, { once: true });
+        });
+
+        ready = true;
+
+        if (pressed) {
+            playSound();
+        }
+
+    } catch (error) {
+        console.error("Sound loading failed:", error);
+    }
+}
+
+function playSound() {
+    if (!ready) {
+        pressed = true;
+        return;
+    }
+
+    audio.currentTime = 0;
+    audio.play().catch(error => {
+        console.error("Playback failed:", error);
+    });
+}
+
+// Press anywhere to play
+document.addEventListener("pointerdown", () => {
+    pressed = true;
+    playSound();
+});
+
+loadSound();
+</script>
+
 </body>
 </html>
