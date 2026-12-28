@@ -2,78 +2,31 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000000">
-    <title></title>
-    <style>
-        * { margin: 0; padding: 0; }
-        html, body {
-            width: 100%;
-            height: 100%;
-            background: black;
-            overflow: hidden;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+* { margin: 0; padding: 0; }
+html, body {
+    width: 100%;
+    height: 100%;
+    background: black;
+}
+</style>
 </head>
 <body>
 <script>
-let sound = null;
-let ready = false;
-let loading = false;
-
-async function initialize() {
-    if (loading) return;
-    loading = true;
+document.addEventListener("pointerdown", async () => {
+    const audio = new Audio(
+        "https://www.myinstants.com/media/sounds/vine-boom.mp3"
+    );
 
     try {
-        const parts = location.pathname.split("/").filter(Boolean);
-        const id = parts[parts.length - 1];
-
-        if (!id || id === "index.html") {
-            throw new Error("Missing sound ID");
-        }
-
-        const response = await fetch(
-            "https://myinstants-api.page.gd/detail?id=" +
-            encodeURIComponent(id)
-        );
-
-        const result = await response.json();
-
-        if (result.status !== "200" || !result.data?.mp3) {
-            throw new Error("Invalid API response");
-        }
-
-        sound = new Audio(result.data.mp3);
-        sound.preload = "auto";
-
-        sound.addEventListener("canplaythrough", () => {
-            ready = true;
-        }, { once: true });
-
-        sound.addEventListener("error", () => {
-            console.error("Audio loading failed", sound.error);
-        });
-
-        sound.load();
-
+        await audio.play();
+        console.log("PLAYBACK SUCCESS");
     } catch (error) {
-        console.error(error);
+        console.error("PLAYBACK FAILED:", error.name, error.message);
     }
-}
-
-document.addEventListener("pointerdown", () => {
-    if (!sound) return;
-
-    sound.currentTime = 0;
-
-    sound.play().catch(error => {
-        console.error("Playback error:", error);
-    });
 });
-
-initialize();
 </script>
 </body>
 </html>
