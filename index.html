@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
     <title></title>
+
     <style>
         * {
             margin: 0;
@@ -25,7 +26,6 @@
 
 <script>
 let soundURL = null;
-let loading = true;
 
 async function initialize() {
     try {
@@ -33,31 +33,25 @@ async function initialize() {
         const id = parts[parts.length - 1];
 
         if (!id || id === "index.html") {
-            throw new Error("Missing MyInstants sound ID");
+            throw new Error("Missing sound ID");
         }
 
         const response = await fetch(
-            "https://myinstants-api.page.gd/detail?id=" +
-            encodeURIComponent(id)
+            "/api/detail?id=" + encodeURIComponent(id)
         );
 
+        const data = await response.json();
+
         if (!response.ok) {
-            throw new Error("API request failed");
+            throw new Error(data.error || "Failed to load sound");
         }
 
-        const result = await response.json();
+        soundURL = data.mp3;
 
-        if (result.status !== "200" || !result.data?.mp3) {
-            throw new Error("Sound not found");
-        }
-
-        soundURL = result.data.mp3;
         console.log("Sound ready:", soundURL);
 
     } catch (error) {
-        console.error("Loading error:", error);
-    } finally {
-        loading = false;
+        console.error("Player error:", error);
     }
 }
 
