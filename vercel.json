@@ -2,9 +2,8 @@
 {
     "rewrites": [
         {
-            "source": "/www.myinstants.com/:path*",
-            "destination": "/api/sound/www.myinstants.com/:path*"
+            "source": "/(.*)",
+            "destination": "/index.html"
         }
     ]
 }
-
