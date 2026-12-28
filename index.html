@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#000000">
     <title></title>
 
@@ -21,91 +21,77 @@
             overflow: hidden;
             touch-action: manipulation;
         }
-
-        body {
-            cursor: pointer;
-        }
     </style>
 </head>
 <body>
 
-<audio id="sound" preload="auto"></audio>
+<audio id="sound" preload="auto" playsinline></audio>
 
 <script>
 const API = "https://myinstants-api.page.gd/detail?id=";
 
 const audio = document.getElementById("sound");
 
-let ready = false;
-let pressed = false;
+let loaded = false;
 
-async function loadSound() {
+async function initialize() {
     try {
-        // Extract the MyInstants sound ID from the URL
-        const parts = location.pathname.split("/").filter(Boolean);
-        const id = parts[parts.length - 1];
+        const segments = location.pathname.split("/").filter(Boolean);
+
+        const id = segments[segments.length - 1];
 
         if (!id || id === "index.html") {
-            console.error("No sound ID provided.");
-            return;
+            throw new Error("No sound ID found in URL");
         }
 
-        // Get sound information from MyInstants API
-        const response = await fetch(
-            API + encodeURIComponent(id)
-        );
+        const response = await fetch(API + encodeURIComponent(id));
 
         if (!response.ok) {
-            throw new Error("API request failed: " + response.status);
+            throw new Error("API returned HTTP " + response.status);
         }
 
-        const data = await response.json();
+        const result = await response.json();
 
-        // Get MP3 URL
-        const mp3 = data.mp3 || data.data?.mp3;
+        console.log("MyInstants API response:", result);
 
-        if (!mp3) {
-            throw new Error("No MP3 URL returned by API.");
+        // Support both possible response structures
+        const soundURL =
+            result.data?.mp3 ||
+            result.mp3 ||
+            result.data?.url ||
+            result.url;
+
+        if (!soundURL) {
+            throw new Error("No MP3 URL found in API response");
         }
 
-        audio.src = mp3;
+        audio.src = soundURL;
         audio.load();
 
-        await new Promise((resolve, reject) => {
-            audio.addEventListener("canplay", resolve, { once: true });
-            audio.addEventListener("error", reject, { once: true });
-        });
+        loaded = true;
 
-        ready = true;
-
-        if (pressed) {
-            playSound();
-        }
+        console.log("Sound loaded:", soundURL);
 
     } catch (error) {
-        console.error("Sound loading failed:", error);
+        console.error("Player error:", error);
     }
 }
 
 function playSound() {
-    if (!ready) {
-        pressed = true;
-        return;
-    }
+    if (!loaded) return;
 
+    audio.pause();
     audio.currentTime = 0;
+
     audio.play().catch(error => {
-        console.error("Playback failed:", error);
+        console.error("Playback error:", error);
     });
 }
 
-// Press anywhere to play
-document.addEventListener("pointerdown", () => {
-    pressed = true;
-    playSound();
-});
+// Entire screen is clickable
+document.addEventListener("pointerdown", playSound);
 
-loadSound();
+initialize();
 </script>
 
 </body>
