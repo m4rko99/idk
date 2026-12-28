@@ -1,31 +1,22 @@
 
 export default async function handler(req, res) {
     try {
-        const id = req.query.id;
-
-        if (!id) {
-            return res.status(400).json({ error: "Missing sound ID" });
-        }
-
         const response = await fetch(
-            "https://myinstants-api.page.gd/detail?id=" +
-            encodeURIComponent(id)
+            "https://myinstants-api.page.gd/detail?id=vine-boom-sound-70972",
+            {
+                headers: {
+                    "User-Agent": "Mozilla/5.0",
+                    "Accept": "application/json"
+                }
+            }
         );
 
-        if (!response.ok) {
-            return res.status(502).json({ error: "MyInstants API unavailable" });
-        }
-
-        const data = await response.json();
-
-        if (data.status !== "200" || !data.data?.mp3) {
-            return res.status(404).json({ error: "Sound not found" });
-        }
+        const body = await response.text();
 
         return res.status(200).json({
-            id: data.data.id,
-            title: data.data.title,
-            mp3: data.data.mp3
+            upstreamStatus: response.status,
+            contentType: response.headers.get("content-type"),
+            responsePreview: body.substring(0, 1000)
         });
 
     } catch (error) {
