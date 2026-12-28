@@ -1,110 +1,79 @@
 
 export default async function handler(req, res) {
     try {
-        let target = req.query.path;
+        const path = req.url.split("?")[0];
 
-        if (Array.isArray(target)) {
-            target = target.join("/");
+        const match = path.match(
+            /^\/(www\.myinstants\.com\/.*)$/
+        );
+
+        if (!match) {
+            return res.status(404).send("Sound URL missing");
         }
 
-        if (typeof target !== "string" || !target) {
-            return res.status(400).send("Missing sound URL");
+        const target = new URL("https://" + match[1]);
+
+        if (target.hostname !== "www.myinstants.com") {
+            return res.status(403).send("Invalid URL");
         }
 
-        // Fix URL paths that lost a slash
-        target = target.replace(/^https:\//i, "https://");
-
-        const pageURL = new URL(target);
-
-        // Only allow MyInstants pages
-        if (
-            pageURL.protocol !== "https:" ||
-            !["myinstants.com", "www.myinstants.com"].includes(pageURL.hostname)
-        ) {
-            return res.status(403).send("Invalid MyInstants URL");
-        }
-
-        const response = await fetch(pageURL.href, {
+        const response = await fetch(target.href, {
             headers: {
                 "User-Agent": "Mozilla/5.0"
-            },
-            signal: AbortSignal.timeout(12000)
+            }
         });
 
         if (!response.ok) {
-            return res.status(502).send("Could not load MyInstants page");
+            return res.status(502).send("MyInstants returned an error");
         }
 
         const html = await response.text();
 
-        // Find the sound file
-        const patterns = [
-            /<audio\b[^>]*\bsrc=["']([^"']+)["']/i,
-            /<source\b[^>]*\bsrc=["']([^"']+)["']/i,
-            /<audio\b[\s\S]*?<source\b[^>]*\bsrc=["']([^"']+)["']/i
-        ];
+        const audioMatch =
+            html.match(/<audio[^>]*src=["']([^"']+)["']/i) ||
+            html.match(/<source[^>]*src=["']([^"']+)["']/i) ||
+            html.match(/play\(["']([^"']+\.mp3[^"']*)["']/i);
 
-        let soundURL = null;
-
-        for (const pattern of patterns) {
-            const match = html.match(pattern);
-            if (match) {
-                soundURL = match[1];
-                break;
-            }
+        if (!audioMatch) {
+            return res.status(404).send("Audio file not found");
         }
 
-        if (!soundURL) {
-            return res.status(404).send("Sound not found on MyInstants");
-        }
-
-        soundURL = soundURL
-            .replace(/&amp;/g, "&")
-            .replace(/&#x2F;/g, "/");
-
-        const audioURL = new URL(soundURL, pageURL);
+        const audioURL = new URL(
+            audioMatch[1].replace(/&amp;/g, "&"),
+            target
+        );
 
         if (
             audioURL.protocol !== "https:" ||
-            !["myinstants.com", "www.myinstants.com"].includes(audioURL.hostname)
+            !audioURL.hostname.endsWith("myinstants.com")
         ) {
             return res.status(403).send("Invalid audio source");
         }
 
-        const safeURL = audioURL.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.setHeader("Cache-Control", "no-store");
 
-        return res.status(200).send(`<!DOCTYPE html>
+        res.send(`<!DOCTYPE html>
 <html>
 <head>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title></title>
 <style>
-* {
-    margin: 0;
-    padding: 0;
-}
+* { margin: 0; padding: 0; }
 html, body {
     width: 100%;
     height: 100%;
-    background: #000;
+    background: black;
     overflow: hidden;
-    cursor: pointer;
 }
 </style>
 </head>
 <body>
-<audio id="sound" preload="auto" playsinline>
-    <source src="${safeURL}">
+<audio id="sound" preload="auto">
+    <source src="${audioURL.href.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}">
 </audio>
 <script>
-const sound = document.getElementById("sound");
-
 document.addEventListener("pointerdown", () => {
+    const sound = document.getElementById("sound");
     sound.currentTime = 0;
     sound.play().catch(() => {});
 });
@@ -113,6 +82,6 @@ document.addEventListener("pointerdown", () => {
 </html>`);
 
     } catch (error) {
-        return res.status(500).send("Something went wrong: " + error.message);
+        res.status(500).send(error.message);
     }
 }
