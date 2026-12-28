@@ -2,9 +2,8 @@
 {
     "rewrites": [
         {
-            "source": "/:path*",
+            "source": "/www.myinstants.com/:path*",
             "destination": "/index.html"
         }
     ]
 }
-
